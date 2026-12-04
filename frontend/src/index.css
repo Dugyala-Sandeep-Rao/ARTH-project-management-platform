@@ -539,6 +539,8 @@ a.project-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); b
   .toolbar > * { flex: 1 1 140px; }
   .search-input { max-width: none; flex-basis: 100% !important; }
   .list-row { flex-wrap: wrap; }
+  .list-main { flex-basis: 100%; }
+  .list-title { white-space: normal; }
   .table thead { display: none; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tr { border-bottom: 1px solid var(--border); padding: 0.5rem 0; }

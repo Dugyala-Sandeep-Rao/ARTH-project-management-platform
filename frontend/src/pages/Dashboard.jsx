@@ -128,7 +128,8 @@ export default function Dashboard() {
                     <div className="list-main">
                       <Link to={`/projects/${p.id}`} className="list-title">{p.name}</Link>
                       <span className="list-sub">
-                        {p.task_counts.total} tasks · {p.member_count} members
+                        {p.task_counts.total} task{p.task_counts.total === 1 ? "" : "s"} · {p.member_count} member
+                        {p.member_count === 1 ? "" : "s"}
                       </span>
                     </div>
                     <div className="mini-progress" title={`${pct}% complete`}>
