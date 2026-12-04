@@ -1,0 +1,112 @@
+# ---------------------------------------------------------------------------
+# ARTH Policy-Based Access Control (PBAC) configuration
+# ---------------------------------------------------------------------------
+# Every action the API performs is listed here. An action that is NOT listed
+# is denied (deny-by-default). Rules are evaluated by the PolicyEngine
+# (app/authorization/engine.py) against three attribute bags:
+#
+#   subject.*   - the authenticated user          (id, email)
+#   resource.*  - the resource being acted upon   (see attributes.py)
+#   context.*   - extra request data              (e.g. target_user_id)
+#
+# Condition operators:
+#   all: [..]  any: [..]  not: cond
+#   eq: [a, b]  ne: [a, b]  in: [item, list]  not_in: [item, list]
+#   present: ref   (value is not null / empty)     absent: ref
+#
+# There are no roles anywhere in the system: "owner" and "member" are derived
+# from attributes of the resource (resource.owner_id, resource.member_ids).
+# ---------------------------------------------------------------------------
+version: 1
+
+policies:
+  # ----------------------------- Projects ----------------------------------
+  project:view:
+    description: A user can only view projects of which they are a member.
+    message: You must be a member of this project to view it.
+    condition:
+      in: [subject.id, resource.member_ids]
+
+  project:update:
+    description: Only the project owner may update project details.
+    message: Only the project owner can update this project.
+    condition:
+      eq: [subject.id, resource.owner_id]
+
+  project:delete:
+    description: Only the project owner may delete a project.
+    message: Only the project owner can delete this project.
+    condition:
+      eq: [subject.id, resource.owner_id]
+
+  project:add_member:
+    description: Only the project owner may add members.
+    message: Only the project owner can add members.
+    condition:
+      eq: [subject.id, resource.owner_id]
+
+  project:remove_member:
+    description: >
+      The owner may remove any member, and a member may remove themselves
+      (leave the project). The owner can never be removed.
+    message: You are not allowed to remove this member.
+    condition:
+      all:
+        - ne: [context.target_user_id, resource.owner_id]
+        - any:
+            - eq: [subject.id, resource.owner_id]
+            - eq: [subject.id, context.target_user_id]
+
+  project:view_activity:
+    description: Project members may view the project's activity timeline.
+    message: You must be a member of this project to view its activity.
+    condition:
+      in: [subject.id, resource.member_ids]
+
+  # ------------------------------- Tasks -----------------------------------
+  # For task:create the resource is the *project* the task is created in.
+  task:create:
+    description: Only project members may create tasks.
+    message: Only project members can create tasks.
+    condition:
+      in: [subject.id, resource.member_ids]
+
+  task:view:
+    description: Project members may view the project's tasks.
+    message: You must be a member of this project to view its tasks.
+    condition:
+      in: [subject.id, resource.project.member_ids]
+
+  task:update:
+    description: >
+      A task may be updated by its creator or by its assignee (who must still
+      be a member of the project).
+    message: Only the task creator or assignee can update this task.
+    condition:
+      all:
+        - in: [subject.id, resource.project.member_ids]
+        - any:
+            - eq: [subject.id, resource.creator_id]
+            - eq: [subject.id, resource.assignee_id]
+
+  task:delete:
+    description: A task may only be deleted when its status is Todo and the requester is the project owner.
+    message: Only the project owner can delete a task, and only while it is in Todo.
+    condition:
+      all:
+        - eq: [resource.status, todo]
+        - eq: [subject.id, resource.project.owner_id]
+
+  # Evaluated against the task's state *after* the requested change.
+  task:complete:
+    description: >
+      A task may only be marked Completed when it has an assignee and all
+      required information (title, description, priority, due date) is filled in.
+    message: A task needs an assignee, title, description, priority and due date before it can be completed.
+    condition:
+      all:
+        - present: resource.assignee_id
+        - present: resource.title
+        - present: resource.description
+        - present: resource.priority
+        - present: resource.due_date
