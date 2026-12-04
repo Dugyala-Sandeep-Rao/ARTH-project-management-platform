@@ -1,29 +1,32 @@
-
-import { Routes, Route, Link } from "react-router-dom";
-
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
 import Dashboard from "./pages/Dashboard";
+import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
+import ProjectDetail from "./pages/ProjectDetail";
 import Projects from "./pages/Projects";
-import Tasks from "./pages/Tasks";
-function App() {
-    return (
-        <div>
-            <nav>
-                <Link to="/">Login</Link>{" | "}
-                <Link to="/register">Register</Link>
-            </nav>
+import Register from "./pages/Register";
+import TaskDetail from "./pages/TaskDetail";
 
-            <Routes>
-                <Route path="/" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/projects" element={<Projects />} />
-                <Route path="/tasks" element={<Tasks />} />
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
 
-            </Routes>
-        </div>
-    );
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/tasks/:taskId" element={<TaskDetail />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
 }
-
-export default App;
