@@ -42,10 +42,23 @@ class Settings(BaseSettings):
     # Demo data
     seed_demo_data: bool = False
 
+    # Optional: directory with the built React app. When set, the API also serves the client
+    # (single-service hosting); docker compose leaves it unset and uses the nginx container.
+    frontend_dist: Path | None = None
+
     @field_validator("log_level")
     @classmethod
     def _upper(cls, value: str) -> str:
         return value.upper()
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, value: str) -> str:
+        # Hosting providers hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver name.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix):]
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

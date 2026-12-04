@@ -65,6 +65,12 @@ docker compose down              # stop (data is kept in the postgres_data volum
 docker compose down -v           # stop and wipe the database
 ```
 
+### Deploy online (Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Dugyala-Sandeep-Rao/ARTH-project-management-platform)
+
+[`render.yaml`](render.yaml) is a Render Blueprint. It creates a free PostgreSQL database and a single web service built from the root [`Dockerfile`](Dockerfile). That image builds the React client and lets FastAPI serve both the client and the API from one origin, so no CORS configuration is needed. `SECRET_KEY` is generated automatically, migrations run on start, and the demo accounts are seeded. Local development is unchanged and still uses `docker compose`. Free services sleep after 15 minutes without traffic, so the first request after that takes about a minute.
+
 ---
 
 ## Features
@@ -402,13 +408,15 @@ See [`.env.example`](.env.example). Every variable has a default suitable for lo
 | `BACKEND_PORT` / `FRONTEND_PORT` | `8000` / `3000` | Published ports |
 | `POLICY_FILE` | `app/authorization/policies.yaml` | Path to the policy document |
 | `VITE_API_URL` | `/api/v1` | API base URL baked into the client build |
+| `FRONTEND_DIST` | unset | Directory of the built client; when set, FastAPI also serves the web app (used by the root `Dockerfile`) |
+| `PORT` | `8000` | Listening port of the single-service image (set by the hosting platform) |
 
 ---
 
 ## Testing
 
 ```bash
-# Backend: 82 tests (unit + API), SQLite in-memory by default
+# Backend: 89 tests (unit + API), SQLite in-memory by default
 cd backend && pytest
 pytest --cov=app                                     # about 96% coverage
 

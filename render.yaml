@@ -1,0 +1,31 @@
+# Render Blueprint: one-click deployment of the API + client (one service) and PostgreSQL.
+# Deploy: https://render.com/deploy?repo=https://github.com/Dugyala-Sandeep-Rao/ARTH-project-management-platform
+
+services:
+  - type: web
+    name: arth-project-management
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: arth-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
+
+databases:
+  - name: arth-db
+    plan: free
+    databaseName: arth_db
+    user: arth

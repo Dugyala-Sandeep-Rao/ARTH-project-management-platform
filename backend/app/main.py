@@ -3,14 +3,16 @@
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import text
 
 from app.authorization import get_policy_engine
 from app.core.config import settings
-from app.core.exceptions import register_exception_handlers
+from app.core.exceptions import NotFoundError, register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.database.connection import engine
 from app.routers import auth, dashboard, projects, tasks
@@ -76,11 +78,29 @@ def create_app() -> FastAPI:
             db_ok = False
         return {"status": "healthy" if db_ok else "degraded", "database": "up" if db_ok else "down"}
 
-    @app.get("/", include_in_schema=False)
-    def root():
-        return {"message": f"Welcome to {settings.app_name}", "docs": "/docs"}
+    dist = settings.frontend_dist
+    if dist and (dist / "index.html").is_file():
+        _serve_client(app, dist.resolve())
+    else:
+        @app.get("/", include_in_schema=False)
+        def root():
+            return {"message": f"Welcome to {settings.app_name}", "docs": "/docs"}
 
     return app
+
+
+def _serve_client(app: FastAPI, dist: Path) -> None:
+    """Serve the built React app with a client-side-routing fallback (registered after every API route)."""
+    index = dist / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def client(path: str):
+        if path.startswith(settings.api_prefix.strip("/") + "/"):
+            raise NotFoundError("Resource not found")
+        candidate = (dist / path).resolve()
+        if path and candidate.is_relative_to(dist) and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()
